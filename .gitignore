@@ -1,0 +1,15 @@
+# Ambiente virtual (recriar com: python3 -m venv .venv && pip install -r requirements.txt)
+.venv/
+
+# Banco SQLite local
+db.sqlite3
+
+# Variáveis de ambiente / segredos (use o .env.example como modelo)
+.env
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Sistema
+.DS_Store
