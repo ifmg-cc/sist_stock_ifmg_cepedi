@@ -13,11 +13,27 @@ vendendo.
 |--------|-----------|------------|
 | Frontend | **Django Templates** (HTML + CSS) | renderizado no servidor, responsivo (celular e desktop) |
 | Backend | **Django (Python 3.9+)** | mesma aplicação — monólito MVT |
-| Banco | **SQLite** | arquivo único, sem servidor |
+| Banco | **SQLite** | arquivo único |
 
 Arquitetura **monolítica** no padrão **MVT** (Model–View–Template): as *views*
 processam a requisição, aplicam as regras de negócio, consultam os *models* (ORM) e
 devolvem HTML renderizado por *templates*. Não há API REST nem SPA separada.
+
+```mermaid
+flowchart LR
+    Nav[Navegador<br/>celular / desktop]
+    subgraph App["Aplicação Django (monólito MVT)"]
+        URLs[URLconf] --> Views
+        Views --> Forms[Forms / validação]
+        Views --> ORM[Models / ORM]
+        Views --> Tpl[Templates HTML]
+    end
+    DB[(SQLite)]
+
+    Nav -- HTTP --> URLs
+    ORM --> DB
+    Tpl -- HTML renderizado --> Nav
+```
 
 ## Estrutura dos apps
 
@@ -34,6 +50,63 @@ O código dos domínios fica dentro do pacote `apps/`:
 As configurações do projeto ficam em `config/` (`settings.py`, `urls.py`, etc.).
 
 ## Modelo de dados (resumo)
+
+```mermaid
+erDiagram
+    USUARIO ||--o{ VENDA : registra
+    USUARIO ||--o{ MOVIMENTACAO_ESTOQUE : realiza
+    CATEGORIA ||--o{ PRODUTO : classifica
+    PRODUTO ||--o{ ITEM_VENDA : aparece_em
+    PRODUTO ||--o{ MOVIMENTACAO_ESTOQUE : afeta
+    VENDA ||--|{ ITEM_VENDA : contem
+
+    USUARIO {
+        int id PK
+        string nome
+        string email
+        string senha_hash
+        string papel "ADMIN | FUNCIONARIO"
+        bool ativo
+    }
+    CATEGORIA {
+        int id PK
+        string nome
+    }
+    PRODUTO {
+        int id PK
+        string nome
+        int categoria_id FK
+        decimal preco_venda
+        decimal custo_medio
+        int quantidade_estoque
+        int estoque_minimo
+        bool ativo
+    }
+    VENDA {
+        int id PK
+        datetime data_hora
+        int usuario_id FK
+        string forma_pagamento "CARTAO | PIX | DINHEIRO"
+        decimal total
+    }
+    ITEM_VENDA {
+        int id PK
+        int venda_id FK
+        int produto_id FK
+        int quantidade
+        decimal preco_unitario
+        decimal subtotal
+    }
+    MOVIMENTACAO_ESTOQUE {
+        int id PK
+        int produto_id FK
+        int usuario_id FK
+        string tipo "ENTRADA | SAIDA | AJUSTE"
+        int quantidade
+        datetime data_hora
+        string origem "VENDA | REPOSICAO | CONTAGEM"
+    }
+```
 
 - **Usuario** — estende o usuário do Django; o campo `papel` (`ADMIN` / `FUNCIONARIO`) define as permissões.
 - **Categoria** / **Produto** — catálogo, com `preco_venda`, `custo_medio`, `quantidade_estoque` e `estoque_minimo`.
@@ -66,8 +139,11 @@ As configurações do projeto ficam em `config/` (`settings.py`, `urls.py`, etc.
 ```bash
 # 1. Criar e ativar o ambiente virtual
 python3 -m venv .venv
-source .venv/bin/activate        # macOS/Linux
-# .venv\Scripts\activate         # Windows
+
+# macOS/Linux
+source .venv/bin/activate        
+# Windows 
+ .venv\Scripts\activate        
 
 # 2. Instalar as dependências
 pip install -r requirements.txt
